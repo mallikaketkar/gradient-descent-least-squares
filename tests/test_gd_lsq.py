@@ -45,3 +45,18 @@ def test_function_decreases_each_step():
     r = gradient_descent(A, b, t=0.5 * step_size_limit(A), max_iter=100)
     f = np.array(r.f_history)
     assert np.all(np.diff(f) <= 1e-9 * f[:-1])  # f(x^(k+1)) <= f(x^(k))
+
+
+def test_stops_on_gradient_without_reference():
+    years, b = load_data()
+    A = build_design_matrix(years)
+    r = gradient_descent(A, b, t=0.5 * step_size_limit(A), tol=1e-10, max_iter=10_000)
+    assert r.converged
+    assert np.allclose(r.x, solve_qr(A, b), rtol=1e-6)
+
+
+def test_time_scaled_exactly_to_unit_interval():
+    from src.gd_lsq import scale_time
+    years, _ = load_data()
+    tau = scale_time(years)
+    assert np.isclose(tau.min(), -1) and np.isclose(tau.max(), 1)

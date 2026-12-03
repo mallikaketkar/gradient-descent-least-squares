@@ -20,6 +20,7 @@ from src.gd_lsq import (
     gradient_descent,
     load_data,
     scale_time,
+    time_scale,
     solve_normal_equations,
     solve_qr,
 )
@@ -53,8 +54,9 @@ def main():
     rms = float(np.sqrt(np.mean((fit - b) ** 2)))
     amplitude = float(np.hypot(x_qr[3], x_qr[4]))
     tau = scale_time(years)
-    half = years.max() - years.mean()
-    rate = lambda k: float((x_qr[1] + 2 * x_qr[2] * tau[k]) / half)  # ppm per year
+    _, half = time_scale(years)
+    # d/ds of x0 + x1 tau + x2 tau^2, with dtau/ds = 1/half: ppm per year
+    rate = lambda k: float((x_qr[1] + 2 * x_qr[2] * tau[k]) / half)
     print(f"Fit: rms error {rms:.2f} ppm, yearly cycle +/- {amplitude:.2f} ppm, "
           f"trend {rate(0):.2f} ppm/yr ({int(years[0])}) to {rate(-1):.2f} ppm/yr ({int(years[-1])})")
 

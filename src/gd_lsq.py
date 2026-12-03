@@ -35,19 +35,26 @@ def load_data(path: Path | str = DATA_FILE) -> tuple[np.ndarray, np.ndarray]:
     return years[keep], co2[keep]
 
 
+def time_scale(years: np.ndarray) -> tuple[float, float]:
+    """Midpoint and half-width of the time range, used to map years to [-1, 1]."""
+    mid = (years.min() + years.max()) / 2
+    half = (years.max() - years.min()) / 2
+    return mid, half
+
+
 def scale_time(years: np.ndarray) -> np.ndarray:
-    """Center and scale time to run from -1 to 1 (tau in the slides)."""
-    mid = years.mean()
-    half = years.max() - mid
+    """tau = time centered and scaled to run exactly from -1 to 1."""
+    mid, half = time_scale(years)
     return (years - mid) / half
 
 
 def build_design_matrix(years: np.ndarray) -> np.ndarray:
-    """Columns: 1, tau, tau^2, sin(2 pi year), cos(2 pi year).
+    """Columns: 1, tau, tau^2, sin(2 pi s), cos(2 pi s).
 
-    The model CO2(tau) ~ x0 + x1 tau + x2 tau^2 + x3 sin(2 pi tau) + x4 cos(2 pi tau)
-    is curved in time but linear in the unknowns x. The sine and cosine use
-    time in years so their period is exactly one year.
+    s is time in years (the decimal date) and tau is s scaled to [-1, 1].
+    The model  CO2 ~ x0 + x1 tau + x2 tau^2 + x3 sin(2 pi s) + x4 cos(2 pi s)
+    is curved in time but linear in the unknowns x. The trend uses tau so the
+    numbers stay small; the sine and cosine use s so their period is one year.
     """
     tau = scale_time(years)
     return np.column_stack([
@@ -124,9 +131,10 @@ def gradient_descent(
 
     res.f_history.append(f(A, b, x))
     res.rel_error_history.append(rel_err(x))
+    g = grad_f(A, b, x)
     for k in range(1, max_iter + 1):
-        g = grad_f(A, b, x)
-        x = x - t * g
+        x = x - t * g                      # x^(k) = x^(k-1) - t grad f(x^(k-1))
+        g = grad_f(A, b, x)                # gradient at the new point
         res.f_history.append(f(A, b, x))
         e = rel_err(x)
         res.rel_error_history.append(e)
@@ -135,12 +143,8 @@ def gradient_descent(
         done = e < tol if x_ref is not None else np.linalg.norm(g) / scale < tol
         if done:
             res.converged = True
-            res.iterations = k
             break
-    else:
-        res.iterations = max_iter
-    if not res.converged:
-        res.iterations = len(res.f_history) - 1
+    res.iterations = len(res.f_history) - 1
     res.x = x
     return res
 

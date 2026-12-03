@@ -16,9 +16,9 @@ and compare it with the direct solution $A = QR \Rightarrow x^\star = R^{-1}Q^Tb
 
 The model is a quadratic trend plus a yearly cycle:
 
-$$\mathrm{CO_2}(\tau) \approx x_0 + x_1\tau + x_2\tau^2 + x_3\sin(2\pi\tau) + x_4\cos(2\pi\tau)$$
+$$\mathrm{CO_2} \approx x_0 + x_1\tau + x_2\tau^2 + x_3\sin(2\pi s) + x_4\cos(2\pi s)$$
 
-where $\tau$ is time in years, centered and scaled to $[-1, 1]$. With 824 months of data, $A$ is $824 \times 5$.
+where $s$ is time in years (the decimal date) and $\tau$ is $s$ centered and scaled to run from $-1$ to $1$. The trend terms use $\tau$ so the numbers stay small; the sine and cosine use $s$ so their period is exactly one year. Row $i$ of $A$ is $[1,\ \tau_i,\ \tau_i^2,\ \sin 2\pi s_i,\ \cos 2\pi s_i]$ and $b_i$ is that month's CO₂. With 824 months of data, $A$ is $824 \times 5$.
 
 ## Results
 
@@ -41,7 +41,7 @@ src/gd_lsq.py                      gradient descent, QR and normal-equations sol
 run_experiments.py                 runs every experiment, prints a summary, saves figures/ and results.json
 gradient_descent_mauna_loa.ipynb   the same analysis as a notebook, with outputs
 data/co2_mlo_monthly.csv           NOAA monthly mean CO2 (decimal date, ppm)
-tests/test_gd_lsq.py               checks GD matches QR, f decreases, and a too-large step diverges
+tests/test_gd_lsq.py               checks GD matches QR, f decreases, a too-large step diverges, and the stopping rules
 ```
 
 ## Running it
